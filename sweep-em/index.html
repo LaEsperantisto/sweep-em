@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111827">
+  <meta name="description" content="Sweep 'em — an infinite, locally saved minesweeper adventure.">
+  <title>Sweep 'em</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="app">
+    <section id="menu-screen" class="screen menu-screen">
+      <div class="menu-glow"></div>
+      <div class="brand-mark" aria-hidden="true">✳</div>
+      <p class="eyebrow">A NEVER-ENDING FIELD</p>
+      <h1>Sweep <span>'em</span></h1>
+      <p class="tagline">One more cell. One more horizon.</p>
+      <div class="menu-actions">
+        <button id="start-button" class="button button-primary">Start exploring</button>
+        <button id="menu-settings-button" class="button button-secondary">Settings</button>
+        <button id="new-world-button" class="button button-quiet">Start a new world</button>
+      </div>
+      <p id="save-status" class="save-status">Your progress is saved on this device.</p>
+      <div class="menu-footer"><span>INFINITE MINESWEEPER</span><span>NO FINISH LINE</span></div>
+    </section>
+
+    <section id="game-screen" class="screen game-screen hidden">
+      <header class="topbar">
+        <button id="home-button" class="icon-button" aria-label="Main menu" title="Main menu">⌂</button>
+        <div class="game-brand"><span class="mini-mark">✳</span><strong>Sweep 'em</strong></div>
+        <div class="stats">
+          <div class="stat"><span class="stat-label">CLEARED</span><strong id="cleared-count">0</strong></div>
+          <div class="stat"><span class="stat-label">MINES HIT</span><strong id="mine-count">0</strong></div>
+        </div>
+        <button id="game-settings-button" class="icon-button" aria-label="Settings" title="Settings">⚙</button>
+      </header>
+
+      <div class="game-toolbar">
+        <div class="position-readout">SECTOR <strong id="position-readout">0 : 0</strong></div>
+        <div class="tool-hint" id="tool-hint">Tap / click to dig · Right-click to flag</div>
+        <button id="flag-mode-button" class="mode-button" aria-pressed="false">⚑ Flag mode <kbd>F</kbd></button>
+      </div>
+
+      <div id="board-wrap" class="board-wrap">
+        <canvas id="board" aria-label="Infinite minesweeper board. Click or tap a cell to dig; right-click to flag."></canvas>
+        <div class="board-overlay top-left">DRAG TO EXPLORE</div>
+        <div class="board-overlay bottom-right">✳ THE FIELD GOES ON</div>
+        <div id="toast" class="toast" role="status" aria-live="polite"></div>
+      </div>
+      <footer class="game-footer">
+        <span><i class="legend-dot safe"></i> Cleared</span>
+        <span><i class="legend-dot mine"></i> Mine</span>
+        <span><i class="legend-dot locked"></i> Locked zone</span>
+        <span class="footer-save" id="autosave-label">Saved locally</span>
+      </footer>
+    </section>
+
+    <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="modal-card">
+        <button class="modal-close" id="close-settings" aria-label="Close settings">×</button>
+        <p class="eyebrow">MAKE IT YOURS</p>
+        <h2 id="settings-title">Settings</h2>
+        <div class="setting-row">
+          <div><strong>Mine density</strong><p>Applies to new worlds only.</p></div>
+          <select id="density-setting">
+            <option value="0.13">Calm · 13%</option>
+            <option value="0.16">Classic · 16%</option>
+            <option value="0.19">Crowded · 19%</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div><strong>Haptic feedback</strong><p>Small vibration on supported devices.</p></div>
+          <label class="switch"><input id="haptics-setting" type="checkbox"><span></span></label>
+        </div>
+        <div class="setting-row">
+          <div><strong>Show coordinates</strong><p>Display your current sector.</p></div>
+          <label class="switch"><input id="coordinates-setting" type="checkbox" checked><span></span></label>
+        </div>
+        <div class="modal-actions"><button id="done-settings" class="button button-primary">Done</button></div>
+      </div>
+    </div>
+
+    <div id="confirm-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+      <div class="modal-card confirm-card">
+        <p class="eyebrow">A FRESH FIELD</p>
+        <h2 id="confirm-title">Start a new world?</h2>
+        <p class="confirm-copy">Your current world will be replaced. This cannot be undone.</p>
+        <div class="modal-actions">
+          <button id="cancel-new-world" class="button button-secondary">Keep exploring</button>
+          <button id="confirm-new-world" class="button button-danger">Create new world</button>
+        </div>
+      </div>
+    </div>
+  </main>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
