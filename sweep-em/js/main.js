@@ -23,7 +23,9 @@ function showMenu() {
 function showGame() {
   menuScreen.classList.add("hidden");
   gameScreen.classList.remove("hidden");
-  if (!game) game = new Game($("board"), {
+  if (!game) {
+    try {
+      game = new Game($("board"), {
     onStats: ({ cleared, minesHit }) => {
       $("cleared-count").textContent = cleared.toLocaleString();
       $("mine-count").textContent = minesHit.toLocaleString();
@@ -36,7 +38,13 @@ function showGame() {
     onSaved: ok => {
       $("autosave-label").textContent = ok ? "Saved locally" : "Save unavailable";
     }
-  });
+      });
+    } catch (error) {
+      console.error("Sweep 'em could not initialise:", error);
+      showToast("The game could not start. Check the browser console for details.");
+      return;
+    }
+  }
   game.resize();
   game.updateStats();
 }

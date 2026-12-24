@@ -17,8 +17,13 @@ export class Game {
     this.flagMode = false;
     this.toastTimer = null;
     this.loadOrCreate();
-    this.resizeObserver = new ResizeObserver(() => this.resize());
-    this.resizeObserver.observe(canvas);
+    if ("ResizeObserver" in window) {
+      this.resizeObserver = new ResizeObserver(() => this.resize());
+      this.resizeObserver.observe(canvas);
+    } else {
+      this.fallbackResize = () => this.resize();
+      window.addEventListener("resize", this.fallbackResize);
+    }
     this.bindInput();
     this.resize();
   }
@@ -197,7 +202,16 @@ export class Game {
       if (this.locked.has(k)) { fill = "#222d36"; stroke = "#394650"; }
       else if (this.revealed.has(k)) { fill = "#34473e"; stroke = "#536b54"; }
       else if (this.flags.has(k)) { fill = "#35434a"; stroke = "#b5d77e"; }
-      ctx.beginPath(); ctx.roundRect(p.x - size/2 + inset, p.y - size/2 + inset, size - inset*2, size - inset*2, radius);
+      const cellLeft = p.x - size/2 + inset;
+      const cellTop = p.y - size/2 + inset;
+      const cellWidth = size - inset*2;
+      const cellHeight = size - inset*2;
+      ctx.beginPath();
+      if (typeof ctx.roundRect === "function") {
+        ctx.roundRect(cellLeft, cellTop, cellWidth, cellHeight, radius);
+      } else {
+        ctx.rect(cellLeft, cellTop, cellWidth, cellHeight);
+      }
       ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke();
 
       if (this.locked.has(k)) {
@@ -217,5 +231,9 @@ export class Game {
     }
   }
 
-  destroy() { this.resizeObserver?.disconnect(); this.persist(); }
+  destroy() {
+    this.resizeObserver?.disconnect();
+    if (this.fallbackResize) window.removeEventListener("resize", this.fallbackResize);
+    this.persist();
+  }
 }
