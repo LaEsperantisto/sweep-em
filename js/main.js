@@ -37,8 +37,13 @@ function showGame() {
       $("autosave-label").textContent = ok ? "Saved locally" : "Save unavailable";
     }
   });
-  game.resize();
-  game.updateStats();
+  
+  requestAnimationFrame(() => {
+      if (!game) return;
+
+      game.resize();
+      game.updateStats();
+  });
 }
 
 function showToast(message) {

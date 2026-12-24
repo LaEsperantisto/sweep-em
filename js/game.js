@@ -59,15 +59,42 @@ export class Game {
     if (this.callbacks.onSaved) this.callbacks.onSaved(ok);
   }
 
+  
   resize() {
-    const rect = this.canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-    this.canvas.height = Math.max(1, Math.floor(rect.height * dpr));
-    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this.width = rect.width; this.height = rect.height;
-    this.draw();
+      const rect = this.canvas.getBoundingClientRect();
+
+      const dpr = Math.max(
+          1,
+          Math.min(window.devicePixelRatio || 1, 2)
+      );
+
+      this.width = Math.max(1, rect.width);
+      this.height = Math.max(1, rect.height);
+      this.dpr = dpr;
+
+      // Explicitly set the canvas dimensions.
+      this.canvas.style.display = "block";
+      this.canvas.style.width = "100%";
+      this.canvas.style.height = "100%";
+
+      this.canvas.width = Math.round(this.width * dpr);
+      this.canvas.height = Math.round(this.height * dpr);
+
+      // Reacquire the context after resizing.
+      this.ctx = this.canvas.getContext("2d", {
+          alpha: false
+      });
+
+      if (!this.ctx) {
+          console.error("Could not initialise canvas.");
+          return;
+      }
+
+      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      this.draw();
   }
+
 
   cellSize() { return CONFIG.cellSize * this.camera.zoom; }
   screenToWorld(px, py) {
@@ -181,41 +208,192 @@ export class Game {
     this.callbacks.onPosition?.({ x: Math.round(this.camera.x), y: Math.round(this.camera.y) });
   }
 
+  
   draw() {
-    if (!this.ctx || !this.width) return;
-    const ctx = this.ctx, w = this.width, h = this.height, size = this.cellSize();
-    ctx.clearRect(0, 0, w, h);
-    const minX = Math.floor(this.camera.x - w / (2 * size)) - CONFIG.renderPadding;
-    const maxX = Math.ceil(this.camera.x + w / (2 * size)) + CONFIG.renderPadding;
-    const minY = Math.floor(this.camera.y - h / (2 * size)) - CONFIG.renderPadding;
-    const maxY = Math.ceil(this.camera.y + h / (2 * size)) + CONFIG.renderPadding;
-
-    for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) {
-      const p = this.worldToScreen(x, y), k = key(x, y);
-      const inset = Math.max(1, size * .045), radius = Math.max(2, size * .12);
-      let fill = "#263640", stroke = "#344650";
-      if (this.locked.has(k)) { fill = "#222d36"; stroke = "#394650"; }
-      else if (this.revealed.has(k)) { fill = "#34473e"; stroke = "#536b54"; }
-      else if (this.flags.has(k)) { fill = "#35434a"; stroke = "#b5d77e"; }
-      ctx.beginPath(); ctx.roundRect(p.x - size/2 + inset, p.y - size/2 + inset, size - inset*2, size - inset*2, radius);
-      ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke();
-
-      if (this.locked.has(k)) {
-        ctx.fillStyle = "#73818a"; ctx.font = `${Math.max(9, size*.38)}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("×", p.x, p.y);
-      } else if (this.flags.has(k)) {
-        ctx.fillStyle = "#c6ef82"; ctx.font = `${size*.48}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("⚑", p.x, p.y + 1);
-      } else if (this.revealed.has(k)) {
-        const count = this.world.countAround(x, y);
-        if (count > 0) {
-          const palette = ["", "#8ec9e8", "#9edb9c", "#e7a477", "#c5a5ed", "#e27f78", "#83d3cb", "#e7c77f", "#c5d0d0"];
-          ctx.fillStyle = palette[count]; ctx.font = `700 ${Math.max(11, size*.43)}px "DM Mono", monospace`;
-          ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(String(count), p.x, p.y + .5);
-        } else {
-          ctx.fillStyle = "#7c9a7b"; ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(1.5, size*.045), 0, Math.PI*2); ctx.fill();
-        }
+      if (!this.ctx || !this.width || !this.height) {
+          return;
       }
-    }
+
+      const ctx = this.ctx;
+
+      const w = this.width;
+      const h = this.height;
+      const size = this.cellSize();
+
+      // Reset rendering state.
+      ctx.setTransform(
+          this.dpr || 1,
+          0,
+          0,
+          this.dpr || 1,
+          0,
+          0
+      );
+
+      ctx.globalAlpha = 1;
+
+      // Draw the background.
+      ctx.fillStyle = "#121d26";
+      ctx.fillRect(0, 0, w, h);
+
+      // Determine which cells are visible.
+      const minX = Math.floor(
+          this.camera.x - w / (2 * size)
+      ) - CONFIG.renderPadding;
+
+      const maxX = Math.ceil(
+          this.camera.x + w / (2 * size)
+      ) + CONFIG.renderPadding;
+
+      const minY = Math.floor(
+          this.camera.y - h / (2 * size)
+      ) - CONFIG.renderPadding;
+
+      const maxY = Math.ceil(
+          this.camera.y + h / (2 * size)
+      ) + CONFIG.renderPadding;
+
+      // Render visible cells.
+      for (let y = minY; y <= maxY; y++) {
+          for (let x = minX; x <= maxX; x++) {
+
+              const p = this.worldToScreen(x, y);
+              const k = key(x, y);
+
+              const inset = Math.max(1, size * 0.045);
+
+              const left = Math.round(
+                  p.x - size / 2 + inset
+              );
+
+              const top = Math.round(
+                  p.y - size / 2 + inset
+              );
+
+              const cellWidth = Math.max(
+                  1,
+                  Math.ceil(size - inset * 2)
+              );
+
+              const cellHeight = Math.max(
+                  1,
+                  Math.ceil(size - inset * 2)
+              );
+
+              // Determine cell appearance.
+              let fill = "#263640";
+              let stroke = "#40535e";
+
+              if (this.locked.has(k)) {
+                  fill = "#222d36";
+                  stroke = "#394650";
+              }
+              else if (this.revealed.has(k)) {
+                  fill = "#34473e";
+                  stroke = "#536b54";
+              }
+              else if (this.flags.has(k)) {
+                  fill = "#35434a";
+                  stroke = "#b5d77e";
+              }
+
+              // Draw the cell.
+              ctx.fillStyle = fill;
+
+              ctx.fillRect(
+                  left,
+                  top,
+                  cellWidth,
+                  cellHeight
+              );
+
+              ctx.strokeStyle = stroke;
+              ctx.lineWidth = 1;
+
+              ctx.strokeRect(
+                  left + 0.5,
+                  top + 0.5,
+                  cellWidth - 1,
+                  cellHeight - 1
+              );
+
+              // Locked cells.
+              if (this.locked.has(k)) {
+
+                  ctx.fillStyle = "#9aa8ae";
+                  ctx.font = `${Math.max(9, size * 0.38)}px sans-serif`;
+
+                  ctx.textAlign = "center";
+                  ctx.textBaseline = "middle";
+
+                  ctx.fillText("×", p.x, p.y);
+              }
+
+              // Flagged cells.
+              else if (this.flags.has(k)) {
+
+                  ctx.fillStyle = "#c6ef82";
+                  ctx.font = `${size * 0.48}px sans-serif`;
+
+                  ctx.textAlign = "center";
+                  ctx.textBaseline = "middle";
+
+                  ctx.fillText("⚑", p.x, p.y + 1);
+              }
+
+              // Revealed cells.
+              else if (this.revealed.has(k)) {
+
+                  const count = this.world.countAround(x, y);
+
+                  if (count > 0) {
+
+                      const palette = [
+                          "",
+                          "#8ec9e8",
+                          "#9edb9c",
+                          "#e7a477",
+                          "#c5a5ed",
+                          "#e27f78",
+                          "#83d3cb",
+                          "#e7c77f",
+                          "#c5d0d0"
+                      ];
+
+                      ctx.fillStyle = palette[count];
+
+                      ctx.font = `700 ${Math.max(11, size * 0.43)}px monospace`;
+
+                      ctx.textAlign = "center";
+                      ctx.textBaseline = "middle";
+
+                      ctx.fillText(
+                          String(count),
+                          p.x,
+                          p.y + 0.5
+                      );
+                  }
+                  else {
+
+                      ctx.fillStyle = "#7c9a7b";
+
+                      ctx.beginPath();
+
+                      ctx.arc(
+                          p.x,
+                          p.y,
+                          Math.max(1.5, size * 0.045),
+                          0,
+                          Math.PI * 2
+                      );
+
+                      ctx.fill();
+                  }
+              }
+          }
+      }
   }
+
 
   destroy() { this.resizeObserver?.disconnect(); this.persist(); }
 }
